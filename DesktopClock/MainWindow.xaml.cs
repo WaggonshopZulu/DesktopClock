@@ -325,6 +325,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 UpdateTimeString();
                 break;
 
+            case nameof(Settings.Default.Height):
+                UpdateDisplayHeight();
+                break;
+
             case nameof(Settings.Default.WavFilePath):
             case nameof(Settings.Default.WavFileInterval):
             case nameof(Settings.Default.PlaySoundOnCountdown):
@@ -342,6 +346,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void SystemClockTimer_SecondChanged(object sender, DateTimeOffset second)
     {
         UpdateTimeString(second);
+
+        UpdateTimer(second);
 
         TryShiftPixels(second);
 
@@ -469,6 +475,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Window_MouseDown(object sender, MouseButtonEventArgs e)
     {
+        // A click on a finished, flashing timer asks to dismiss it instead of moving the clock.
+        if (IsTimerFinished && e.ChangedButton == MouseButton.Left)
+        {
+            e.Handled = true;
+            ShowDismissDialog();
+            return;
+        }
+
         // Drag the window to move it. DragMove throws if the left button isn't down anymore, which can happen with touch or pen input, so check it first.
         if (e.ChangedButton == MouseButton.Left && Settings.Default.DragToMove && Mouse.LeftButton == MouseButtonState.Pressed)
         {

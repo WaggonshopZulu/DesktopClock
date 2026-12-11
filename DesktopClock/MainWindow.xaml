@@ -28,6 +28,8 @@
         StateChanged="Window_StateChanged"
         KeyDown="Window_KeyDown">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
         <ContextMenu x:Key="MainContextMenu"
                      x:Shared="False">
             <MenuItem Header="{x:Static local:App.MainFileDisplayText}"
@@ -50,6 +52,18 @@
                                Style="{StaticResource MenuIconGlyph}" />
                 </MenuItem.Icon>
             </MenuItem>
+
+            <MenuItem Command="{Binding StartTimerCommand}"
+                      Header="Timer...">
+                <MenuItem.Icon>
+                    <TextBlock Text="&#xE916;"
+                               Style="{StaticResource MenuIconGlyph}" />
+                </MenuItem.Icon>
+            </MenuItem>
+
+            <MenuItem Command="{Binding CancelTimerCommand}"
+                      Header="Cancel timer"
+                      Visibility="{Binding IsTimerActive, Converter={StaticResource BoolToVisibility}}" />
 
             <MenuItem>
                 <MenuItem.Header>
@@ -124,7 +138,8 @@
                         MenuActivation="LeftOrRightClick" />
     </Window.Resources>
 
-    <Viewbox Height="{Binding Height, Source={x:Static p:Settings.Default}, Mode=OneWay}">
+    <Viewbox x:Name="ClockRoot"
+             Height="{Binding DisplayHeight}">
         <Border CornerRadius="{Binding BackgroundCornerRadius, Source={x:Static p:Settings.Default}, Mode=OneWay}"
                 Padding="1,0,1,0">
             <Border.Background>
@@ -138,39 +153,81 @@
                 </MultiBinding>
             </Border.Background>
 
-            <local:OutlinedTextBlock Text="{Binding CurrentTimeOrCountdownString}"
-                                     TextAlignment="{Binding TextAlignment, Source={x:Static p:Settings.Default}, Mode=OneWay}"
-                                     StrokeThickness="{Binding OutlineThickness, Source={x:Static p:Settings.Default}, Mode=OneWay}"
-                                     TextWrapping="Wrap">
+            <StackPanel>
+                <local:OutlinedTextBlock Text="{Binding CurrentTimeOrCountdownString}"
+                                         TextAlignment="{Binding TextAlignment, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                         StrokeThickness="{Binding OutlineThickness, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                         TextWrapping="Wrap">
 
-                <local:OutlinedTextBlock.Fill>
-                    <SolidColorBrush Opacity="{Binding TextOpacity, Source={x:Static p:Settings.Default}, Mode=OneWay}"
-                                     Color="{Binding TextColor, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
-                </local:OutlinedTextBlock.Fill>
+                    <local:OutlinedTextBlock.Fill>
+                        <SolidColorBrush Opacity="{Binding TextOpacity, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                         Color="{Binding TextColor, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
+                    </local:OutlinedTextBlock.Fill>
 
-                <local:OutlinedTextBlock.Style>
-                    <Style TargetType="local:OutlinedTextBlock">
-                        <Setter Property="Stroke" Value="Transparent" />
-                        <Setter Property="Margin" Value="0" />
+                    <local:OutlinedTextBlock.Style>
+                        <Style TargetType="local:OutlinedTextBlock">
+                            <Setter Property="Stroke" Value="Transparent" />
+                            <Setter Property="Margin" Value="0" />
 
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding BackgroundEnabled, Source={x:Static p:Settings.Default}, Mode=OneWay}"
-                                         Value="False">
-                                <DataTrigger.Setters>
-                                    <Setter Property="Stroke">
-                                        <Setter.Value>
-                                            <SolidColorBrush Opacity="{Binding BackgroundOpacity, Source={x:Static p:Settings.Default}, Mode=OneWay}"
-                                                             Color="{Binding OuterColor, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
-                                        </Setter.Value>
-                                    </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding BackgroundEnabled, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                             Value="False">
+                                    <DataTrigger.Setters>
+                                        <Setter Property="Stroke">
+                                            <Setter.Value>
+                                                <SolidColorBrush Opacity="{Binding BackgroundOpacity, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                                                 Color="{Binding OuterColor, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
+                                            </Setter.Value>
+                                        </Setter>
 
-                                    <Setter Property="Margin" Value="{Binding OutlineThickness, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
-                                </DataTrigger.Setters>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </local:OutlinedTextBlock.Style>
-            </local:OutlinedTextBlock>
+                                        <Setter Property="Margin" Value="{Binding OutlineThickness, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
+                                    </DataTrigger.Setters>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </local:OutlinedTextBlock.Style>
+                </local:OutlinedTextBlock>
+
+                <local:OutlinedTextBlock Text="{Binding TimerText}"
+                                         HorizontalAlignment="Center"
+                                         Visibility="{Binding IsTimerActive, Converter={StaticResource BoolToVisibility}}"
+                                         TextAlignment="{Binding TextAlignment, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                         StrokeThickness="{Binding OutlineThickness, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                         TextWrapping="NoWrap">
+
+                    <local:OutlinedTextBlock.LayoutTransform>
+                        <ScaleTransform ScaleX="0.6" ScaleY="0.6" />
+                    </local:OutlinedTextBlock.LayoutTransform>
+
+                    <local:OutlinedTextBlock.Fill>
+                        <SolidColorBrush Opacity="{Binding TextOpacity, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                         Color="{Binding TextColor, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
+                    </local:OutlinedTextBlock.Fill>
+
+                    <local:OutlinedTextBlock.Style>
+                        <Style TargetType="local:OutlinedTextBlock">
+                            <Setter Property="Stroke" Value="Transparent" />
+                            <Setter Property="Margin" Value="0" />
+
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding BackgroundEnabled, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                             Value="False">
+                                    <DataTrigger.Setters>
+                                        <Setter Property="Stroke">
+                                            <Setter.Value>
+                                                <SolidColorBrush Opacity="{Binding BackgroundOpacity, Source={x:Static p:Settings.Default}, Mode=OneWay}"
+                                                                 Color="{Binding OuterColor, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
+                                            </Setter.Value>
+                                        </Setter>
+
+                                        <Setter Property="Margin" Value="{Binding OutlineThickness, Source={x:Static p:Settings.Default}, Mode=OneWay}" />
+                                    </DataTrigger.Setters>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </local:OutlinedTextBlock.Style>
+                </local:OutlinedTextBlock>
+            </StackPanel>
         </Border>
     </Viewbox>
 </Window>
